@@ -4,13 +4,13 @@ React 19 single-page application built with TypeScript, Vite, and TailwindCSS v4
 
 ## Tech Stack
 
-- **React 19** with TypeScript 5.9
+- **React 19** with TypeScript 6
 - **Vite 8** — dev server and build tool
 - **TailwindCSS v4** — utility-first styling with OKLch color space
 - **shadcn/ui** — component library (base-nova style)
 - **TanStack React Query** — server state management, caching, mutations
 - **openapi-fetch** — fully typed API client generated from the backend's OpenAPI spec
-- **React Router 7** — client-side routing
+- **React Router 8** — client-side routing
 - **Lucide React** — icons
 - **sonner** — toast notifications
 
@@ -87,7 +87,7 @@ When backend endpoints change:
 
 ```bash
 # From project root — regenerate the OpenAPI spec
-scala-cli run generateOpenApi.scala
+scala-cli run . --main-class generateOpenApi
 
 # From frontend/ — regenerate TypeScript types
 pnpm generate-api
@@ -99,17 +99,17 @@ pnpm generate-api
 import { api } from "@/api/client";
 
 // Fully typed — paths, params, request body, and response
-const { data } = await api.GET("/wishlist/albums");
+const { data } = await api.GET("/api/wishlist/albums");
 
-await api.POST("/wishlist/albums", {
-  body: { name: "OK Computer", artist: "Radiohead", format: "Vinyl", releaseDate: "1997-06-16" }
+await api.POST("/api/wishlist/albums", {
+  body: { name: "OK Computer", artist: "Radiohead", format: "Vinyl", releaseDate: "1997-06-16", status: "Wanted" }
 });
 ```
 
 ## Styling
 
 - **TailwindCSS v4** with OKLch color space for perceptually uniform colors
-- **Dark/light mode** via `next-themes` (auto-detects system preference)
+- Light theme only for now: dark variables exist (`.dark`), but only Storybook can switch to them
 - Theme variables defined in `src/index.css`
 - shadcn/ui components in `src/components/ui/`
 

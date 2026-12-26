@@ -26,11 +26,15 @@ personal-app/
 │   ├── App.scala             # Entry point, server setup
 │   ├── album-inventory/      # Music domain (albums, wishlist, event bus)
 │   ├── guitar-gear/          # Gear domain (guitars, amps, pedals)
-│   └── json/                 # JSON file I/O utilities
+│   ├── filedb/               # File-backed JSON tables
+│   ├── http/                 # Shared endpoint base and error responses
+│   ├── json/                 # Git commits of data changes
+│   └── utils/                # Id generation
 ├── frontend/                 # React SPA
 │   ├── src/
 │   │   ├── api/              # Typed API client (generated from OpenAPI)
-│   │   ├── pages/            # Route pages
+│   │   ├── features/         # One folder per domain (music, gear)
+│   │   ├── pages/            # App-level pages (home, 404, error)
 │   │   └── components/       # Reusable UI components
 │   └── ...
 ├── openapi.yaml              # Auto-generated OpenAPI spec
@@ -150,16 +154,27 @@ All API endpoints are prefixed with `/api`, so the backend can also serve the fr
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/albums` | List all owned albums |
-| GET | `/api/wishlist/albums` | List wishlist albums |
-| POST | `/api/wishlist/albums` | Add album to wishlist |
-| POST | `/api/wishlist/albums/order` | Mark album as ordered |
-| POST | `/api/wishlist/albums/received` | Mark album as received (moves to collection) |
-| GET | `/api/guitars` | List all guitars |
-| GET | `/api/guitars/{serialNumber}/events` | Guitar event history |
-| POST | `/api/guitars/{serialNumber}/commands` | Execute command (e.g. ChangeStrings) |
-| GET | `/api/amplifiers` | List amplifiers |
-| GET | `/api/guitar-pedals` | List pedals |
+| GET | `/api/wishlist/albums` | List Wishlist Albums |
+| POST | `/api/wishlist/albums` | Add Album to Wishlist |
+| POST | `/api/wishlist/albums/{id}/received` | Confirm Album Received |
+| POST | `/api/wishlist/albums/{id}/order` | Order Album |
+| GET | `/api/albums` | List Albums |
+| POST | `/api/albums` | Create Album |
+| GET | `/api/albums/{albumId}` | Get Album By ID |
+| POST | `/api/albums/{albumId}/genres` | Add Genre To Album |
+| DELETE | `/api/albums/{albumId}/genres` | Remove Genre From Album |
+| POST | `/api/albums/{albumId}/review` | Review Album |
+| PUT | `/api/albums/{albumId}/details` | Update Album Details |
+| GET | `/api/guitars` | List Guitars |
+| GET | `/api/guitars/{id}/events` | Get Guitar Events |
+| POST | `/api/guitars/{id}/commands` | Handle Guitar Command |
+| POST | `/api/guitars/{id}/string-recommendation` | Recommend Strings |
+| GET | `/api/amplifiers` | List Amplifiers |
+| GET | `/api/amplifiers/{id}/events` | Get Amplifier Events |
+| POST | `/api/amplifiers/{id}/commands` | Handle Amplifier Command |
+| GET | `/api/guitar-pedals` | List Guitar Pedals |
+| GET | `/api/guitar-pedals/{id}/events` | Get Guitar Pedal Events |
+| POST | `/api/guitar-pedals/{id}/commands` | Handle Guitar Pedal Command |
 
 ## Data Storage
 
@@ -168,13 +183,12 @@ No external database. All data is stored as JSON files under `$DB_BASE_PATH`:
 ```
 $DB_BASE_PATH/
 ├── music-inventory/
-│   ├── wishlist.json          # Wishlist albums
-│   └── albums/
-│       ├── a.json             # Albums by artists starting with A
-│       ├── b.json             # Albums by artists starting with B
-│       └── ...
+│   ├── wishlist/              # One JSON file per wishlist album (<id>.json)
+│   └── albums/                # One JSON file per owned album (<id>.json)
 └── guitar-gear/
-    ├── guitar/                # One JSON file per guitar (by serial number)
+    ├── guitar/                # One JSON file per guitar
     ├── guitar-amp/            # One JSON file per amplifier
     └── guitar-pedal/          # One JSON file per pedal
 ```
+
+Files are loaded into memory at startup: restart the backend after editing them by hand. Every change made through the app is committed to the git repository containing `$DB_BASE_PATH`, but never pushed.

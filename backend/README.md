@@ -4,12 +4,15 @@ Scala 3 API server built with Tapir, Cats Effect, and file-based JSON persistenc
 
 ## Tech Stack
 
-- **Scala 3.7.4** with Scala CLI
-- **Tapir 1.13.11** — typed HTTP endpoints with automatic OpenAPI generation
+Versions are declared in [`project.scala`](../project.scala).
+
+- **Scala 3** with Scala CLI
+- **Tapir** — typed HTTP endpoints with automatic OpenAPI generation
 - **Netty** — HTTP server (port 8080)
-- **Cats Effect 3.7.0** — functional IO runtime
-- **FS2 3.12.2** — streaming and event bus (pub/sub via topics)
-- **Circe 0.14.15** — JSON encoding/decoding
+- **Cats Effect** — functional IO runtime
+- **FS2** — streaming and event bus (pub/sub via topics)
+- **Circe** — JSON encoding/decoding
+- **JGit** — commits every data change (8.x requires Java 25+)
 
 ## Architecture
 
@@ -17,54 +20,54 @@ Scala 3 API server built with Tapir, Cats Effect, and file-based JSON persistenc
 
 ```
 backend/
-├── App.scala                          # Server bootstrap, CORS, routing
+├── App.scala                          # Server bootstrap, CORS, static frontend
+├── ExceptionHandler.scala             # JSON responses for unexpected errors
 ├── album-inventory/
+│   ├── AlbumInventory.scala           # Module wiring
 │   ├── album/                         # Owned album collection
-│   │   ├── Album.scala               # PartialAlbum(name, artist, format, releaseDate)
-│   │   ├── AlbumFormat.scala          # Enum: CD, Vinyl
-│   │   ├── AlbumService.scala         # Read albums from file store
-│   │   ├── AlbumStore.scala           # File-backed store (indexed by artist first letter)
-│   │   └── Albums.scala              # Tapir endpoint definitions
+│   │   ├── Album.scala                # PartialAlbum, AlbumFormat, Review, Rating
+│   │   ├── AlbumService.scala         # File-backed service with in-memory cache
+│   │   ├── Albums.scala               # Tapir endpoint definitions
+│   │   └── errors.scala
 │   ├── wishlist/
-│   │   ├── WishlistAlbum.scala        # Album + status
-│   │   ├── WishlistStatus.scala       # Enum: Wanted → Ordered → Received
-│   │   ├── WishlistService.scala      # Add, order, receive workflow
-│   │   ├── WishlistStore.scala        # File-backed store, publishes events on receive
+│   │   ├── WishlistAlbum.scala        # Album + status (Wanted → Ordered → Received)
+│   │   ├── WishlistService.scala      # Add, order, receive; publishes an event on receive
 │   │   └── AlbumWishlists.scala       # Tapir endpoint definitions
 │   └── eventbus/
-│       └── EventBus.scala             # FS2 topic-based pub/sub trait
+│       └── EventBus.scala             # FS2 topic-based pub/sub
 ├── guitar-gear/
 │   ├── GuitarGear.scala               # Module wiring
-│   ├── guitar/
-│   │   ├── Guitar.scala               # Model with specs, setup, event history
-│   │   ├── GuitarCommand.scala        # Command ADT (ChangeStrings)
-│   │   ├── GuitarEvent.scala          # Event ADT (StringsChanged)
-│   │   ├── GuitarService.scala        # File-backed service with atomic state
-│   │   └── Guitars.scala              # Tapir endpoint definitions
-│   ├── amplifier/                     # Amplifier CRUD
-│   └── pedal/                         # Pedal CRUD
-└── json/
-    └── JsonLoader.scala               # Utilities for reading/writing JSON files
+│   ├── guitar/                        # Guitars: model, commands, events, service, endpoints
+│   ├── amplifier/                     # Amplifiers (same layout)
+│   ├── pedal/                         # Pedals (same layout)
+│   └── strings/                       # String tension and gauge recommendations
+├── filedb/
+│   └── FileDB.scala                   # JSON tables: one directory per table, one file per entity
+├── http/                              # Base /api endpoint, shared error responses
+├── json/
+│   └── GitCommitter.scala             # Commits changed files to the data repository
+└── utils/
+    └── GenerateId.scala               # Deterministic ids
 ```
 
 ### Key Patterns
 
-**File-based persistence** — Each entity type maps to JSON files on disk. No database needed. The `DB_BASE_PATH` env var controls where data is stored.
+**File-based persistence** — Each entity is one JSON file, loaded into memory at startup and committed to git on every change. No database needed. The `DB_BASE_PATH` env var controls where data is stored, and must be inside a git repository.
 
-**Event-driven workflow** — When a wishlist album is marked as "Received", the wishlist store publishes an event via an FS2 topic. The album store subscribes to this topic and automatically adds the album to the collection.
+**Event-driven workflow** — When a wishlist album is marked as "Received", the wishlist service publishes an event via an FS2 topic. The album service subscribes to this topic and automatically adds the album to the collection.
 
 **Tapir endpoints** — All routes are defined as typed Tapir endpoint descriptions. This enables:
 - Automatic request/response validation
 - OpenAPI spec generation (`generateOpenApi.scala`)
 - Type-safe server logic binding
 
-**Event sourcing (guitars)** — Guitars track their history as a sequence of events (e.g., `StringsChanged`). Commands are validated and produce events that are appended to the guitar's event list.
+**Event history (gear)** — Guitars, amplifiers and pedals keep a list of events (e.g., `StringsChanged`, `DescriptionUpdated`). Each command updates the current state and appends an event; the state is stored, not rebuilt from events.
 
 ## Running
 
 ```bash
 # From project root
-scala-cli run .
+scala-cli run . --main-class App
 ```
 
 Server starts on `http://localhost:8080` with CORS enabled for all origins.
@@ -73,14 +76,15 @@ Server starts on `http://localhost:8080` with CORS enabled for all origins.
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `DB_BASE_PATH` | Directory for JSON data files | `data` |
+| `DB_BASE_PATH` | Directory for JSON data files (inside a git repository) | `data` |
+| `FRONTEND_DIST` | Built frontend to serve at the root path | `frontend/dist` |
 
 ## OpenAPI Generation
 
 The backend defines all endpoints in Tapir. To regenerate `openapi.yaml`:
 
 ```bash
-scala-cli run generateOpenApi.scala
+scala-cli run . --main-class generateOpenApi
 ```
 
 This produces the OpenAPI 3.1 spec at the project root, which the frontend uses to generate typed API clients.
@@ -91,4 +95,4 @@ This produces the OpenAPI 3.1 spec at the project root, which the frontend uses 
 scala-cli test .
 ```
 
-Tests use the in-memory store implementations (no file I/O needed).
+Service tests run against temporary directories with a real git repository.
