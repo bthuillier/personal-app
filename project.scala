@@ -29,7 +29,7 @@
 //> using dependency org.slf4j:slf4j-simple:2.0.20
 
 // git
-//> using dependency org.eclipse.jgit:org.eclipse.jgit:7.8.1.202611041320-r
+//> using dependency org.eclipse.jgit:org.eclipse.jgit:8.0.0.202612020050-r
 
 // test
 //> using test.dep org.scalameta::munit::1.3.7

@@ -8,7 +8,7 @@ COPY frontend/ ./
 RUN pnpm build
 
 # ---------- Backend build ----------
-FROM eclipse-temurin:21-jdk-noble AS backend
+FROM eclipse-temurin:25-jdk-noble AS backend
 ARG SCALA_CLI_VERSION=1.9.1
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
@@ -27,7 +27,7 @@ COPY backend/ backend/
 RUN scala-cli --power package . --assembly --preamble=false --main-class App -o app.jar
 
 # ---------- Runtime ----------
-FROM eclipse-temurin:21-jre-noble
+FROM eclipse-temurin:25-jre-noble
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
