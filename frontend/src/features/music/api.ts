@@ -4,6 +4,7 @@ import { useInvalidatingMutation } from "@/api/useInvalidatingMutation";
 import type {
   AddAlbumToWishlist,
   AlbumDetails,
+  AlbumFormat,
   CreateAlbum,
   Review,
 } from "./types";
@@ -101,6 +102,18 @@ export function useOrderWishlistAlbum() {
     async (id: string) => {
       await api.POST("/api/wishlist/albums/{id}/order", {
         params: { path: { id } },
+      });
+    },
+    [wishlistQuery.queryKey],
+  );
+}
+
+export function useUpdateWishlistAlbumFormat(id: string) {
+  return useInvalidatingMutation(
+    async (format: AlbumFormat) => {
+      await api.PUT("/api/wishlist/albums/{id}/format", {
+        params: { path: { id } },
+        body: { format },
       });
     },
     [wishlistQuery.queryKey],

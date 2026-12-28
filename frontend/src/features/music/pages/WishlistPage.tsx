@@ -7,6 +7,7 @@ import type { FilterOption } from "@/components/data/FilterBar";
 import { StatusBadge } from "@/components/display/StatusBadge";
 import { ItemForm, type FieldDefinition } from "@/components/form/ItemForm";
 import { Button } from "@/components/ui/button";
+import { WishlistFormatSelect } from "@/features/music/components/WishlistFormatSelect";
 import { albumFormats, wishlistStatuses, type AddAlbumToWishlist, type WishlistAlbum, type WishlistStatus } from "@/features/music/types";
 
 
@@ -57,7 +58,11 @@ export function WishlistPage() {
   const columns: Column<WishlistAlbum>[] = [
     { header: "Album", accessor: "name", primary: true },
     { header: "Artist", accessor: "artist", truncate: true },
-    { header: "Format", accessor: "format" },
+    {
+      header: "Format",
+      accessor: "format",
+      render: (row) => <WishlistFormatSelect album={row} />,
+    },
     { header: "Release Date", accessor: "releaseDate", muted: true },
     {
       header: "Status",
