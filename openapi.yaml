@@ -56,6 +56,40 @@ paths:
       responses:
         '200':
           description: ''
+  /api/wishlist/albums/{id}/format:
+    put:
+      operationId: Update Wishlist Album Format
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAlbumFormat'
+        required: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishlistAlbum'
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFound'
   /api/albums:
     get:
       operationId: List Albums
@@ -1222,6 +1256,14 @@ components:
         type:
           type: string
           const: StringsChanged
+    UpdateAlbumFormat:
+      title: UpdateAlbumFormat
+      type: object
+      required:
+      - format
+      properties:
+        format:
+          $ref: '#/components/schemas/AlbumFormat'
     UpdateDescription:
       title: UpdateDescription
       type: object

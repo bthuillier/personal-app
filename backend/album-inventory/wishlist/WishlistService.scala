@@ -57,6 +57,20 @@ class WishlistService(
       }
     }
 
+  def updateAlbumFormat(id: String, format: AlbumFormat): IO[WishlistAlbum] =
+    cache.evalModify { state =>
+      state.get(id) match {
+        case None => IO.raiseError(AlbumNotFoundException(id))
+        case Some(album) if album.format == format => IO.pure(state -> album)
+        case Some(album) =>
+          val updated = album.copy(format = format)
+          persist(
+            updated,
+            s"Update wishlist format: ${updated.name} by ${updated.artist} -> $format"
+          ).as(state.updated(id, updated) -> updated)
+      }
+    }
+
   private def updateStatus(id: String, status: WishlistStatus): IO[Unit] =
     cache.evalModify { state =>
       state.get(id) match {
@@ -101,6 +115,10 @@ object WishlistService {
         status
       )
   }
+
+  final case class UpdateAlbumFormat(format: AlbumFormat)
+      derives Codec.AsObject,
+        Schema
 
   def fileBacked(
       db: FileDB[IO],

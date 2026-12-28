@@ -1,6 +1,9 @@
 package wishlist
 
 import cats.effect.IO
+import cats.syntax.all.*
+import http.ErrorResponse.NotFound
+import sttp.model.StatusCode
 import wishlist.WishlistService.AddAlbumToWishlist
 
 object AlbumWishlists {
@@ -34,11 +37,20 @@ object AlbumWishlists {
       .in("wishlist" / "albums" / path[String]("id") / "order")
       .out(emptyOutput)
 
+  val updateAlbumFormat =
+    apiEndpoint.put
+      .name("Update Wishlist Album Format")
+      .in("wishlist" / "albums" / path[String]("id") / "format")
+      .in(jsonBody[WishlistService.UpdateAlbumFormat])
+      .out(jsonBody[WishlistAlbum])
+      .errorOut(statusCode(StatusCode.NotFound).and(jsonBody[NotFound]))
+
   val endpointDefininitions = List(
     listAlbums,
     addAlbumToWishlist,
     confirmAlbumReceived,
-    orderAlbum
+    orderAlbum,
+    updateAlbumFormat
   )
 
   private def listAlbumsLogic(
@@ -67,12 +79,23 @@ object AlbumWishlists {
       service.orderAlbum(id)
     }
 
+  private def updateAlbumFormatLogic(
+      service: WishlistService
+  ): ServerEndpoint[Any, IO] =
+    updateAlbumFormat.serverLogic { case (id, request) =>
+      service
+        .updateAlbumFormat(id, request.format)
+        .attemptNarrow[AlbumNotFoundException]
+        .map(_.leftMap(e => NotFound(e.getMessage)))
+    }
+
   def endpoints(service: WishlistService): List[ServerEndpoint[Any, IO]] =
     List(
       listAlbumsLogic(service),
       addAlbumToWishlistLogic(service),
       confirmAlbumReceivedLogic(service),
-      orderAlbumLogic(service)
+      orderAlbumLogic(service),
+      updateAlbumFormatLogic(service)
     )
 
 }

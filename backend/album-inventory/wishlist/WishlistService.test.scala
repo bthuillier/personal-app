@@ -156,4 +156,42 @@ class WishlistServiceTest extends CatsEffectSuite with GitRepoFixture {
       assertEquals(abbeyRoad.status, WishlistStatus.Ordered)
     }
   }
+
+  tempRepo.test("updateAlbumFormat changes only the format and survives a reload") { repoDir =>
+    for {
+      service <- createService(repoDir)
+      _ <- service.addAlbumToWishlist(sampleAlbum)
+      _ <- service.orderAlbum(sampleAlbumId)
+      before <- service.list
+      updated <- service.updateAlbumFormat(sampleAlbumId, AlbumFormat.CD)
+      albums <- service.list
+      reloaded <- createService(repoDir).flatMap(_.list)
+    } yield {
+      assertEquals(updated, before.head.copy(format = AlbumFormat.CD))
+      assertEquals(albums, List(updated))
+      assertEquals(reloaded, List(updated))
+    }
+  }
+
+  tempRepo.test("updateAlbumFormat with the current format leaves the album as is") { repoDir =>
+    for {
+      service <- createService(repoDir)
+      _ <- service.addAlbumToWishlist(sampleAlbum)
+      before <- service.list
+      updated <- service.updateAlbumFormat(sampleAlbumId, sampleAlbum.format)
+      after <- service.list
+    } yield {
+      assertEquals(updated, before.head)
+      assertEquals(after, before)
+    }
+  }
+
+  tempRepo.test("updateAlbumFormat raises error for non-existent album") { repoDir =>
+    for {
+      service <- createService(repoDir)
+      _ <- interceptIO[AlbumNotFoundException](
+        service.updateAlbumFormat("nonexistent-id", AlbumFormat.CD)
+      )
+    } yield ()
+  }
 }

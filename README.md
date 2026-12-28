@@ -158,6 +158,7 @@ All API endpoints are prefixed with `/api`, so the backend can also serve the fr
 | POST | `/api/wishlist/albums` | Add Album to Wishlist |
 | POST | `/api/wishlist/albums/{id}/received` | Confirm Album Received |
 | POST | `/api/wishlist/albums/{id}/order` | Order Album |
+| PUT | `/api/wishlist/albums/{id}/format` | Update Wishlist Album Format |
 | GET | `/api/albums` | List Albums |
 | POST | `/api/albums` | Create Album |
 | GET | `/api/albums/{albumId}` | Get Album By ID |
